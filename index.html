@@ -715,9 +715,7 @@ function readFile(f){
 function parseXLSX(buf){try{const wb=XLSX.read(buf,{type:'array'});loadC(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}))}catch(e){toast('File read error','w')}}
 function parseCSV(text){
   try{
-    const[hdr,...rows]=text.trim().split(/
-?
-/);
+    const[hdr,...rows]=text.trim().split(/\r?\n/);
     const keys=hdr.split(',').map(k=>k.trim().replace(/"/g,'').toLowerCase());
     loadC(rows.map(r=>{const v=r.split(',');const o={};keys.forEach((k,i)=>o[k]=(v[i]||'').trim().replace(/"/g,''));return o}));
   }catch(e){toast('CSV read error','w')}
@@ -774,9 +772,9 @@ function renderTbl(){
     const abtn='<button class="srb '+(c.status==='opened'?'srb-d':'srb-r')+'" onclick="openC('+c.id+')">'+(c.status==='opened'?'Re-open':'↗ Open')+'</button>';
     const prev=pers(msg,c);
     return '<tr id="row'+c.id+'"><td><input type="checkbox" class="rcb" value="'+c.id+'"></td><td>'+
-      (isE?'<input class="edit-inp" id="en'+c.id+'" value="'+esc(c.name)+'" onblur="saveEdit()" onkeydown="if(event.key==='Enter')saveEdit()">':'<span style="font-weight:600;font-size:12px;cursor:pointer" ondblclick="startEdit('+c.id+')">'+esc(c.name)+'</span>')+
+      (isE?'<input class="edit-inp" id="en'+c.id+'" value="'+esc(c.name)+'" onblur="saveEdit()" onkeydown="if(event.key==\'Enter\')saveEdit()">':'<span style="font-weight:600;font-size:12px;cursor:pointer" ondblclick="startEdit('+c.id+')">'+esc(c.name)+'</span>')+
       '</td><td>'+
-      (isE?'<input class="edit-inp" id="ep'+c.id+'" value="'+esc(c.phone)+'" onblur="saveEdit()" onkeydown="if(event.key==='Enter')saveEdit()">':'<span class="mono-c" ondblclick="startEdit('+c.id+')">'+esc(c.phone)+'</span>')+
+      (isE?'<input class="edit-inp" id="ep'+c.id+'" value="'+esc(c.phone)+'" onblur="saveEdit()" onkeydown="if(event.key==\'Enter\')saveEdit()">':'<span class="mono-c" ondblclick="startEdit('+c.id+')">'+esc(c.phone)+'</span>')+
       '</td><td><span style="font-size:11.5px;color:var(--t2);max-width:160px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(prev)+'">'+esc(prev)+'</span></td><td>'+stag+'</td><td>'+abtn+'</td></tr>';
   }).join('');
 }
