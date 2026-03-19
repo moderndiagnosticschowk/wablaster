@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WABlaster">
+<meta name="theme-color" content="#00c853">
+<title>WABlaster Pro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#07090d;--bg1:#0d1117;--bg2:#111820;--bg3:#161f2a;--bg4:#1a2535;--bg5:#1f2c3d;
+  --card:#0f1520;--b1:#1a2535;--b2:#243044;--b3:#2e3d54;
+  --gr:#00c853;--gr2:#00a844;--gr3:#007a32;--gr4:#003d18;
+  --glow:rgba(0,200,83,.2);--gdim:rgba(0,200,83,.07);--ghigh:rgba(0,200,83,.11);
+  --t1:#e8edf5;--t2:#8899b0;--t3:#4a5c72;--t4:#2d3d52;
+  --yellow:#f59e0b;--red:#ef4444;--blue:#3b82f6;
+  --sans:'Plus Jakarta Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --r1:14px;--r2:9px;--r3:5px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--sans);background:var(--bg0);color:var(--t1);overflow:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;top:-30%;left:-20%;width:70%;height:70%;background:radial-gradient(ellipse,rgba(0,200,83,.03) 0%,transparent 60%);pointer-events:none;z-index:0}
+#app{display:flex;flex-direction:column;height:100%;position:relative;z-index:1}
+
+/* HEADER */
+header{height:52px;flex-shrink:0;display:flex;align-items:center;padding:0 16px;background:var(--bg1);border-bottom:1px solid var(--b1);gap:10px;-webkit-app-region:drag}
+.logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;-webkit-app-region:no-drag}
+.logo-mark{width:28px;height:28px;background:linear-gradient(135deg,var(--gr),var(--gr2));border-radius:7px;display:grid;place-items:center;font-size:14px;box-shadow:0 0 14px var(--glow);flex-shrink:0}
+.logo em{color:var(--gr);font-style:normal}
+.logo-pwa{display:none;background:var(--gr4);border:1px solid var(--gr3);color:var(--gr);font-size:9px;font-family:var(--mono);padding:2px 6px;border-radius:4px;letter-spacing:.5px}
+.hdr-mid{flex:1;display:flex;align-items:center;justify-content:center;gap:0;-webkit-app-region:no-drag}
+.hstat{display:flex;flex-direction:column;align-items:center;padding:2px 16px;border-right:1px solid var(--b1)}
+.hstat:last-child{border-right:none}
+.hv{font-size:16px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.hl{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin-top:2px}
+.hv.gr{color:var(--gr)}.hv.yl{color:var(--yellow)}
+.hdr-r{display:flex;align-items:center;gap:7px;-webkit-app-region:no-drag}
+
+/* SPLIT SCREEN STATUS BADGE */
+.split-badge{display:none;align-items:center;gap:6px;padding:4px 11px;border-radius:20px;background:var(--ghigh);border:1px solid rgba(0,200,83,.3);font-size:11px;font-weight:700;color:var(--gr);font-family:var(--mono)}
+.split-badge.show{display:flex}
+.split-dot{width:6px;height:6px;border-radius:50%;background:var(--gr);box-shadow:0 0 7px var(--gr);animation:sdPulse 1.5s infinite}
+@keyframes sdPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.6);opacity:.7}}
+
+/* CONN PILL */
+.conn-pill{display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;font-size:11px;font-family:var(--mono);border:1px solid;transition:all .3s}
+.c-off{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);color:#fca5a5}
+.c-on{background:rgba(0,200,83,.08);border-color:rgba(0,200,83,.3);color:var(--gr)}
+.cdot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-off .cdot{animation:blink 2s infinite}
+.c-on .cdot{box-shadow:0 0 6px currentColor}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:none;border-radius:var(--r2);cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:700;transition:all .15s;white-space:nowrap;-webkit-app-region:no-drag}
+.btn-gr{background:var(--gr);color:#000;box-shadow:0 1px 10px var(--glow)}
+.btn-gr:hover{background:#00e060;box-shadow:0 4px 20px var(--glow);transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--b2);color:var(--t2)}
+.btn-outline:hover{border-color:var(--b3);color:var(--t1);background:var(--bg3)}
+.btn-ghost{background:var(--bg3);border:1px solid var(--b1);color:var(--t2)}
+.btn-ghost:hover{background:var(--bg4);color:var(--t1);border-color:var(--b2)}
+.btn-danger{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5}
+.btn-danger:hover{background:rgba(239,68,68,.2);border-color:var(--red)}
+.btn-sm{padding:5px 12px;font-size:12px}.btn-xs{padding:3px 9px;font-size:11px;border-radius:var(--r3)}
+.btn:disabled{opacity:.3;pointer-events:none}
+
+/* BIG SPLIT BTN */
+.split-main-btn{width:100%;padding:13px;border-radius:var(--r1);font-size:14px;font-weight:800;cursor:pointer;border:none;font-family:var(--sans);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.1px}
+.smb-ready{background:linear-gradient(135deg,var(--gr),var(--gr2));color:#000;box-shadow:0 4px 20px var(--glow)}
+.smb-ready:hover{transform:translateY(-2px);box-shadow:0 8px 28px var(--glow)}
+.smb-stop{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3)!important;color:#fca5a5}
+.smb-stop:hover{background:rgba(239,68,68,.2)}
+.smb-launch{background:linear-gradient(135deg,#1a6b3a,var(--gr3));border:1px solid var(--gr3)!important;color:var(--gr)}
+.smb-launch:hover{background:linear-gradient(135deg,#1f7a42,var(--gr2));color:#fff}
+
+/* LAYOUT */
+.body{flex:1;display:flex;overflow:hidden}
+.panel-left{width:52%;min-width:340px;max-width:75%;display:flex;flex-direction:column;border-right:1px solid var(--b1);overflow:hidden;position:relative}
+.resizer{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:50;transition:background .15s}
+.resizer:hover{background:var(--gr3)}
+
+/* TABS */
+.tabs-bar{display:flex;padding:0 12px;background:var(--bg1);border-bottom:1px solid var(--b1);flex-shrink:0}
+.tab{display:flex;align-items:center;gap:4px;padding:0 12px;height:42px;font-size:12px;font-weight:700;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab:hover{color:var(--t2)}.tab.on{color:var(--gr);border-bottom-color:var(--gr)}
+.tbadge{background:var(--bg3);border:1px solid var(--b2);color:var(--t3);font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:9px}
+.tab.on .tbadge{background:var(--ghigh);border-color:rgba(0,200,83,.3);color:var(--gr)}
+.tp{display:none;flex:1;flex-direction:column;overflow:hidden}.tp.on{display:flex}
+
+/* SCROLL */
+.sc{flex:1;overflow-y:auto;padding:14px 16px}
+.sc::-webkit-scrollbar{width:4px}
+.sc::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px}
+
+/* LABEL */
+.slbl{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--t3);margin-bottom:8px}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--b1);border-radius:var(--r1);padding:14px;margin-bottom:10px;transition:border-color .2s}
+.card:hover{border-color:var(--b2)}
+.ctit{font-size:13px;font-weight:800;color:var(--t1);margin-bottom:4px}
+.cdesc{font-size:12px;color:var(--t3);line-height:1.6;margin-bottom:11px}
+
+/* STEPPER */
+.stepper{display:flex;gap:4px;margin-bottom:16px}
+.sdot{flex:1;height:3px;border-radius:2px;background:var(--b1);transition:all .4s}
+.sdot.done{background:var(--gr)}.sdot.cur{background:var(--gr2);animation:sPulse 2s infinite}
+@keyframes sPulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* DROP */
+.drop{border:2px dashed var(--b2);border-radius:var(--r1);padding:26px 16px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:linear-gradient(135deg,var(--bg0),var(--bg2))}
+.drop:hover,.drop.over{border-color:var(--gr);background:var(--gdim);box-shadow:inset 0 0 22px rgba(0,200,83,.04)}
+.drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dico{font-size:32px;margin-bottom:8px;filter:drop-shadow(0 3px 8px var(--glow))}
+.dtxt{font-size:13px;color:var(--t2);font-weight:600}.dsub{font-size:11px;color:var(--t4);margin-top:4px;font-family:var(--mono)}
+
+/* INPUTS */
+input[type=text],input[type=number],textarea{background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r2);padding:7px 11px;color:var(--t1);font-family:var(--mono);font-size:12px;outline:none;transition:border .15s,box-shadow .15s;width:100%}
+input[type=text]:focus,input[type=number]:focus,textarea:focus{border-color:var(--gr);box-shadow:0 0 0 3px var(--gdim)}
+textarea{resize:vertical;min-height:105px;line-height:1.7;font-family:var(--sans);font-size:13px}
+
+/* CHIPS */
+.chips{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;padding:3px 11px;border-radius:20px;background:var(--bg4);border:1px solid var(--b2);font-size:11px;color:var(--gr);cursor:pointer;font-family:var(--mono);transition:all .13s}
+.chip:hover{background:var(--ghigh);border-color:rgba(0,200,83,.4);transform:translateY(-1px)}
+
+.row{display:flex;gap:8px;align-items:center}.f1{flex:1}
+
+/* SEARCH */
+.sbar{display:flex;gap:7px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--b1);background:var(--bg1);flex-shrink:0}
+.sinp{flex:1;background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r2);padding:5px 11px 5px 28px;color:var(--t1);font-family:var(--sans);font-size:12px;outline:none;transition:border .15s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%234a5c72'%3E%3Cpath fill-rule='evenodd' d='M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z' clip-rule='evenodd'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:8px center;background-size:13px}
+.sinp:focus{border-color:var(--gr)}
+.cbadge{font-size:11px;font-family:var(--mono);color:var(--t3);white-space:nowrap}
+.icobtn{width:30px;height:30px;border-radius:var(--r3);display:grid;place-items:center;background:var(--bg3);border:1px solid var(--b1);cursor:pointer;font-size:13px;transition:all .13s;color:var(--t3);flex-shrink:0}
+.icobtn:hover{background:var(--bg4);border-color:var(--b2);color:var(--t1)}
+
+/* TABLE */
+.tw{flex:1;overflow:auto}
+.tw::-webkit-scrollbar{width:4px;height:4px}
+.tw::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--bg2);padding:7px 11px;text-align:left;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t3);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--b1)}
+td{padding:7px 11px;border-bottom:1px solid var(--b1);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background .1s}
+tbody tr:hover td{background:var(--bg2)}
+.mono-c{font-family:var(--mono);color:var(--t2);font-size:11px}
+
+/* STATUS TAGS */
+.stag{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;font-family:var(--mono);white-space:nowrap}
+.st-p{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);color:#fcd34d}
+.st-o{background:rgba(0,200,83,.08);border:1px solid rgba(0,200,83,.25);color:var(--gr)}
+.st-s{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);color:#93c5fd;animation:sPulse 1s infinite}
+
+/* ROW BTNS */
+.srb{padding:3px 10px;border-radius:var(--r3);font-size:10.5px;font-weight:700;cursor:pointer;font-family:var(--sans);border:1px solid;transition:all .13s;white-space:nowrap}
+.srb-r{background:var(--gr4);border-color:var(--gr3);color:var(--gr)}.srb-r:hover{background:var(--gr3);color:#fff}
+.srb-d{background:rgba(0,200,83,.04);border-color:rgba(0,200,83,.1);color:var(--t3)}
+.edit-inp{background:var(--bg1);border:1px solid var(--gr);border-radius:var(--r3);padding:2px 7px;color:var(--t1);font-family:var(--mono);font-size:11px;width:100%;outline:none;box-shadow:0 0 0 2px var(--gdim)}
+
+/* PROG BAR */
+.prog-wrap{display:none;padding:7px 14px 9px;border-top:1px solid var(--b1);background:var(--bg1);flex-shrink:0}
+.prog-wrap.show{display:block}
+.pi{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);font-family:var(--mono);margin-bottom:5px}
+.pt{height:4px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.pf{height:100%;background:linear-gradient(90deg,var(--gr2),var(--gr));border-radius:4px;transition:width .4s ease}
+
+/* RIGHT PANEL */
+.panel-right{flex:1;min-width:260px;display:flex;flex-direction:column;background:var(--bg1);overflow:hidden}
+.rph{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--b1);flex-shrink:0}
+.rptit{font-size:13px;font-weight:800;color:var(--t1);flex:1;display:flex;align-items:center;gap:6px}
+.rptit-ico{width:20px;height:20px;background:var(--ghigh);border:1px solid rgba(0,200,83,.2);border-radius:5px;display:grid;place-items:center;font-size:11px}
+.rp-tabs{display:flex;border-bottom:1px solid var(--b1);flex-shrink:0}
+.rptab{flex:1;padding:9px 4px;text-align:center;font-size:11.5px;font-weight:700;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.rptab:hover{color:var(--t2)}.rptab.on{color:var(--gr);border-bottom-color:var(--gr)}
+.rpsc{flex:1;overflow-y:auto;padding:13px 14px}
+.rpsc::-webkit-scrollbar{width:3px}
+.rpsc::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+.rpp{display:none}.rpp.on{display:block}
+
+/* SPLIT SCREEN CARD */
+.split-card{background:linear-gradient(135deg,rgba(0,200,83,.08),rgba(0,200,83,.03));border:1px solid rgba(0,200,83,.2);border-radius:var(--r1);padding:14px;margin-bottom:12px;position:relative;overflow:hidden}
+.split-card::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;background:radial-gradient(circle,var(--glow) 0%,transparent 70%);pointer-events:none}
+.sc-title{font-size:13px;font-weight:800;color:var(--t1);margin-bottom:5px;display:flex;align-items:center;gap:7px}
+.sc-desc{font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:12px}
+
+/* SCREEN DIAGRAM */
+.screen-diag{display:flex;gap:4px;height:44px;border-radius:var(--r2);overflow:hidden;border:1px solid var(--b2);margin-bottom:12px}
+.sd-left{flex:1;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--gr);letter-spacing:.5px;border-right:2px solid var(--gr);position:relative}
+.sd-left::after{content:'WABlaster';font-size:8px;color:var(--gr);font-family:var(--mono)}
+.sd-right{flex:1;background:rgba(37,211,102,.05);display:flex;align-items:center;justify-content:center}
+.sd-right::after{content:'WhatsApp Web';font-size:8px;color:var(--t3);font-family:var(--mono)}
+
+/* CURRENT CARD */
+.cur-card{background:var(--bg3);border:1px solid rgba(0,200,83,.2);border-radius:var(--r1);padding:12px;margin-bottom:11px;display:none}
+.cur-card.show{display:block}
+.cc-lbl{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gr);margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.ccdot{width:6px;height:6px;background:var(--gr);border-radius:50%;box-shadow:0 0 8px var(--gr);animation:ccP 1s infinite}
+@keyframes ccP{0%,100%{transform:scale(1)}50%{transform:scale(1.6);opacity:.6}}
+.cc-name{font-size:15px;font-weight:800;color:var(--t1);margin-bottom:2px}
+.cc-phone{font-size:12px;font-family:var(--mono);color:var(--t2)}
+.cc-msg{font-size:11px;color:var(--t3);margin-top:7px;line-height:1.5;background:var(--bg4);border-radius:var(--r3);padding:7px 9px;font-family:var(--mono);white-space:pre-wrap;word-break:break-word;max-height:72px;overflow:hidden}
+.cc-pi{display:flex;justify-content:space-between;font-size:10px;color:var(--t3);font-family:var(--mono);margin:8px 0 4px}
+.cc-pt{height:3px;background:var(--bg5);border-radius:3px;overflow:hidden}
+.cc-pf{height:100%;background:linear-gradient(90deg,var(--gr2),var(--gr));border-radius:3px;transition:width .3s}
+
+/* DONE BANNER */
+.done-banner{display:none;background:linear-gradient(135deg,rgba(0,200,83,.1),rgba(0,200,83,.03));border:1px solid rgba(0,200,83,.25);border-radius:var(--r1);padding:14px;text-align:center;margin-bottom:12px}
+.done-banner.show{display:block}
+.db-ico{font-size:28px;margin-bottom:6px}
+.db-tit{font-size:13px;font-weight:800;color:var(--gr);margin-bottom:3px}
+.db-sub{font-size:12px;color:var(--t2)}
+
+/* QUEUE */
+.qlist{display:flex;flex-direction:column;gap:4px}
+.qi{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r2);background:var(--bg2);border:1px solid var(--b1);transition:all .13s}
+.qi.qd{opacity:.45}.qi.qc{border-color:rgba(0,200,83,.3);background:var(--ghigh)}
+.qi-n{width:19px;height:19px;border-radius:50%;background:var(--bg3);border:1px solid var(--b2);font-size:9px;font-weight:700;font-family:var(--mono);color:var(--t3);display:grid;place-items:center;flex-shrink:0}
+.qc .qi-n{background:var(--gr);border-color:var(--gr);color:#000}.qd .qi-n{background:var(--gr4);border-color:var(--gr3);color:var(--gr)}
+.qi-inf{flex:1;min-width:0}.qi-nm{font-size:11.5px;font-weight:700;color:var(--t1)}.qi-ph{font-size:10px;font-family:var(--mono);color:var(--t3)}
+.qi-st{font-size:10px;font-family:var(--mono);flex-shrink:0}
+.qs-d{color:var(--gr)}.qs-c{color:#93c5fd;animation:sPulse 1s infinite}.qs-w{color:var(--t4)}
+.qempty{text-align:center;padding:32px 14px;color:var(--t3)}
+.qe-ico{font-size:34px;margin-bottom:10px;opacity:.25}.qe-txt{font-size:12.5px}
+
+/* GUIDE STEPS */
+.gsteps{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.gstep{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:9px 11px;transition:border-color .15s}
+.gstep:hover{border-color:var(--b2)}
+.gsn{width:20px;height:20px;flex-shrink:0;border-radius:50%;background:var(--gr4);border:1px solid var(--gr3);color:var(--gr);font-weight:800;font-size:10px;display:grid;place-items:center}
+.gsb{font-size:11.5px;color:var(--t2);line-height:1.6}
+.gsb strong{color:var(--t1);font-size:12px;display:block;margin-bottom:1px}
+
+/* LINK BOX */
+.lnkbox{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:9px 11px;font-family:var(--mono);font-size:11px;color:var(--gr);word-break:break-all;line-height:1.5;margin-top:5px}
+
+/* QUICK LIST */
+.qlst{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto}
+
+/* BANNERS */
+.ban{display:flex;align-items:flex-start;gap:8px;border-radius:var(--r2);padding:9px 11px;margin-bottom:11px;font-size:12px;line-height:1.6}
+.bn-i{background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.2);color:#93c5fd}
+.bn-s{background:rgba(0,200,83,.07);border:1px solid rgba(0,200,83,.2);color:#86efac}
+.bn-w{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);color:#fcd34d}
+
+/* TEMPLATES */
+.tpl{display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:9px 11px;margin-bottom:7px;cursor:pointer;transition:all .15s}
+.tpl:hover{border-color:var(--b2);background:var(--bg3)}
+.tnm{font-size:12.5px;font-weight:800;color:var(--t1)}.tpv{font-size:11px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+
+/* PREVIEW */
+.pcard{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:10px;margin-bottom:7px;transition:border-color .15s}
+.pcard:hover{border-color:var(--b2)}
+.pwho{font-size:11px;font-family:var(--mono);color:var(--t3);margin-bottom:5px}
+.pmsg{font-size:12.5px;color:var(--t2);line-height:1.7;white-space:pre-wrap}
+
+/* DELAY */
+.dly-grp{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;gap:9px}
+.dly-grp label{font-size:12px;color:var(--t2);font-weight:600;white-space:nowrap}
+.dly-grp input{width:65px;text-align:center}
+.dly-unit{font-size:11px;color:var(--t3);font-family:var(--mono);white-space:nowrap}
+
+/* TOASTS */
+#TC{position:fixed;bottom:16px;right:14px;display:flex;flex-direction:column;gap:5px;z-index:9999;pointer-events:none}
+.toast{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:var(--r2);font-size:12.5px;font-weight:600;pointer-events:auto;animation:tIn .25s ease;backdrop-filter:blur(10px)}
+@keyframes tIn{from{transform:translateX(40px) scale(.95);opacity:0}}
+.ts{background:rgba(10,20,12,.95);border:1px solid rgba(0,200,83,.35);color:#86efac;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.tw2{background:rgba(18,13,4,.95);border:1px solid rgba(245,158,11,.3);color:#fcd34d;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.ti2{background:rgba(8,14,25,.95);border:1px solid rgba(59,130,246,.3);color:#93c5fd;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:9000;display:none;align-items:center;justify-content:center}
+.ov.open{display:flex}
+.mbox{background:var(--bg2);border:1px solid var(--b2);border-radius:18px;padding:24px;min-width:320px;max-width:400px;box-shadow:0 28px 60px rgba(0,0,0,.7);animation:mIn .18s ease}
+@keyframes mIn{from{transform:scale(.95) translateY(10px);opacity:0}}
+.mbox h3{font-size:15px;font-weight:800;margin-bottom:6px}
+.mbox p{font-size:12px;color:var(--t2);margin-bottom:18px;line-height:1.6}
+.mact{display:flex;gap:7px;justify-content:flex-end}
+
+/* MISC */
+hr{border:none;border-top:1px solid var(--b1);margin:11px 0}
+.dim{font-size:11px;color:var(--t3)}.mono{font-family:var(--mono)}
+.cc{font-size:11px;color:var(--t3);font-family:var(--mono);margin-top:4px}
+.empt{text-align:center;padding:40px 16px;color:var(--t3)}
+.ei{font-size:36px;margin-bottom:10px;opacity:.25}.et{font-size:12.5px}
+
+/* INSTALL BANNER */
+#ib{display:none;position:fixed;bottom:0;left:0;right:0;z-index:800;background:linear-gradient(135deg,#0c1a10,#08120a);border-top:1px solid rgba(0,200,83,.25);padding:11px 16px;align-items:center;gap:12px;box-shadow:0 -8px 30px rgba(0,0,0,.6);animation:suUp .35s ease}
+#ib.show{display:flex}
+@keyframes suUp{from{transform:translateY(100%)}}
+.ibico{font-size:24px;flex-shrink:0}.ibt{flex:1}
+.ibtit{font-size:13px;font-weight:800}.ibsub{font-size:11px;color:var(--t2)}
+.ibbtns{display:flex;gap:6px;flex-shrink:0}
+
+#ubar{display:none;position:fixed;top:52px;left:0;right:0;z-index:700;background:var(--gr4);border-bottom:1px solid rgba(0,200,83,.2);padding:6px 16px;align-items:center;gap:10px;font-size:12px}
+#ubar.show{display:flex}
+
+@media(max-width:680px){.hdr-mid{display:none}.panel-left{width:100%;min-width:unset;border-right:none}.panel-right{display:none}}
+</style>
+</head>
+<body>
+
+<div id="ubar"><span>🔄</span><span class="f1">New version available.</span><button class="btn btn-gr btn-sm" onclick="applyUpdate()">Update</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById('ubar').classList.remove('show')">Later</button></div>
+
+<div id="app">
+<header>
+  <div class="logo">
+    <div class="logo-mark">💬</div>
+    WA<em>Blaster</em>
+    <span class="logo-pwa" id="pwaTag">PWA</span>
+  </div>
+  <div class="hdr-mid">
+    <div class="hstat"><div class="hv" id="hT">0</div><div class="hl">Total</div></div>
+    <div class="hstat"><div class="hv gr" id="hS">0</div><div class="hl">Sent</div></div>
+    <div class="hstat"><div class="hv yl" id="hP">0</div><div class="hl">Pending</div></div>
+  </div>
+  <div class="hdr-r">
+    <div class="split-badge" id="splitBadge"><div class="split-dot"></div><span>Split Screen</span></div>
+    <div class="conn-pill c-off" id="cpill"><div class="cdot"></div><span id="ctxt">Not Connected</span></div>
+    <button class="btn btn-gr btn-sm" id="waBtn" onclick="openWA()">⚡ Connect WhatsApp</button>
+    <button class="btn btn-ghost btn-sm" id="instBtn" style="display:none" onclick="triggerInstall()">⬇ Install</button>
+  </div>
+</header>
+
+<div class="body">
+
+<!-- LEFT PANEL -->
+<div class="panel-left" id="PL">
+  <div class="tabs-bar">
+    <div class="tab on" onclick="goTab('setup',this)">📁 Setup</div>
+    <div class="tab" onclick="goTab('contacts',this)">👥 Contacts <span class="tbadge" id="cntBadge">0</span></div>
+    <div class="tab" onclick="goTab('message',this)">✉️ Message</div>
+    <div class="tab" onclick="goTab('templates',this)">📋 Templates</div>
+  </div>
+
+  <!-- SETUP -->
+  <div class="tp on" id="tab-setup">
+    <div class="sc">
+      <div class="stepper"><div class="sdot done" id="sd1"></div><div class="sdot cur" id="sd2"></div><div class="sdot" id="sd3"></div></div>
+      <div class="card">
+        <div class="ctit">📥 Step 1 — Download Sample</div>
+        <div class="cdesc">Download the Excel template with <span style="color:var(--gr);font-family:var(--mono);font-size:11px">Name</span> and <span style="color:var(--gr);font-family:var(--mono);font-size:11px">Phone</span> columns.</div>
+        <button class="btn btn-outline btn-sm" onclick="dlSample()">⬇ Download Sample Excel</button>
+      </div>
+      <div class="card">
+        <div class="ctit">📤 Step 2 — Upload Contacts</div>
+        <div class="cdesc">Drag & drop or click to upload your <span style="color:var(--gr);font-family:var(--mono);font-size:11px">.xlsx / .xls / .csv</span> file.</div>
+        <div class="drop" id="dz" ondragover="onDrag(event,1)" ondragleave="onDrag(event,0)" ondrop="onDrop(event)">
+          <input type="file" accept=".xlsx,.csv,.xls" onchange="onPick(event)">
+          <div class="dico">📊</div>
+          <div class="dtxt">Drop file here or <u>click to browse</u></div>
+          <div class="dsub">Supports: .xlsx · .xls · .csv</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ctit">🌍 Step 3 — Country Code</div>
+        <div class="cdesc">Applied to numbers without a country prefix.</div>
+        <div class="row"><span class="dim" style="white-space:nowrap">Default:</span><input type="text" id="ccI" value="+91" style="width:78px"><button class="btn btn-ghost btn-sm" onclick="applyCC(false)">Apply</button></div>
+      </div>
+      <div class="card" id="pwaCard" style="display:none;background:linear-gradient(135deg,var(--gr4),var(--bg2));border-color:rgba(0,200,83,.2)">
+        <div class="ctit">📲 Install as Desktop App</div>
+        <div class="cdesc">Works offline, launches instantly, native split-screen support.</div>
+        <button class="btn btn-gr btn-sm" onclick="triggerInstall()">⬇ Install Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACTS -->
+  <div class="tp" id="tab-contacts">
+    <div class="sbar">
+      <input type="text" class="sinp" id="si" placeholder="Search name or phone…" oninput="doSearch(this.value)">
+      <span class="cbadge" id="cntLbl">0 contacts</span>
+      <div class="icobtn" onclick="exportXL()" title="Export">📤</div>
+      <div class="icobtn" onclick="clearAll()" title="Clear">🗑️</div>
+    </div>
+    <div class="tw">
+      <div class="empt" id="tblE"><div class="ei">📋</div><div class="et">Upload a contact file to get started</div></div>
+      <table id="mainTbl" style="display:none">
+        <thead><tr>
+          <th style="width:24px"><input type="checkbox" id="chkA" onchange="selAll(this)"></th>
+          <th>Name</th><th>Phone</th><th>Preview</th><th>Status</th><th style="width:76px">Open</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="prog-wrap" id="progWrap">
+      <div class="pi"><span id="progLbl">Opening…</span><span id="progPct">0%</span></div>
+      <div class="pt"><div class="pf" id="progFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- MESSAGE -->
+  <div class="tp" id="tab-message">
+    <div class="sc">
+      <div class="ban bn-s">✅ WABlaster only pre-fills the WA chat — you press Send manually. No automation.</div>
+      <div class="slbl">Message Template</div>
+      <div class="chips">
+        <span class="chip" onclick="insV('{name}')">＋ {name}</span>
+        <span class="chip" onclick="insV('{phone}')">＋ {phone}</span>
+      </div>
+      <textarea id="msgI" oninput="onMsg()"></textarea>
+      <div class="cc" id="chrC">0 characters</div>
+      <hr>
+      <div class="slbl" style="margin-top:12px">Live Preview</div>
+      <div id="prevBox"><div class="empt"><div class="ei">👁️</div><div class="et">Upload contacts to preview</div></div></div>
+    </div>
+  </div>
+
+  <!-- TEMPLATES -->
+  <div class="tp" id="tab-templates">
+    <div class="sc">
+      <div class="row" style="margin-bottom:12px">
+        <input type="text" id="tplN" placeholder="Template name…" class="f1">
+        <button class="btn btn-gr btn-sm" onclick="saveTpl()">💾 Save</button>
+      </div>
+      <div id="tplL"><div class="empt"><div class="ei">📋</div><div class="et">No templates yet</div></div></div>
+    </div>
+  </div>
+
+  <div class="resizer" id="rsz"></div>
+</div>
+
+<!-- RIGHT PANEL — LAUNCH CONTROL -->
+<div class="panel-right" id="PR">
+  <div class="rph">
+    <div class="rptit"><div class="rptit-ico">🚀</div>Launch Control</div>
+    <button class="btn btn-ghost btn-sm" onclick="togR()">◀ Hide</button>
+  </div>
+  <div class="rp-tabs">
+    <div class="rptab on" onclick="goRp('send',this)">Send</div>
+    <div class="rptab" onclick="goRp('queue',this)">Queue</div>
+    <div class="rptab" onclick="goRp('guide',this)">Guide</div>
+  </div>
+  <div class="rpsc">
+
+    <!-- SEND PANE -->
+    <div class="rpp on" id="rp-send">
+
+      <!-- SPLIT SCREEN SECTION -->
+      <div class="split-card">
+        <div class="sc-title">🖥️ Split Screen Setup</div>
+        <div class="sc-desc">WABlaster apni window left side mein, WhatsApp Web right side mein automatically position karega. Ek hi screen pe dono!</div>
+        <div class="screen-diag"></div>
+        <button class="btn btn-gr btn-sm" id="splitBtn" onclick="setupSplitScreen()" style="width:100%;justify-content:center;margin-bottom:8px">
+          🖥️ Setup Split Screen
+        </button>
+        <div class="dim" style="text-align:center">WhatsApp Web dono ke beech share hogi</div>
+      </div>
+
+      <div class="done-banner" id="doneBanner">
+        <div class="db-ico">🎉</div>
+        <div class="db-tit">Campaign Complete!</div>
+        <div class="db-sub" id="doneTxt">All contacts opened.</div>
+      </div>
+
+      <button class="split-main-btn smb-ready" id="launchBtn" onclick="launchCampaign()" style="margin-bottom:10px">
+        🚀 Launch Campaign
+      </button>
+
+      <div class="dly-grp">
+        <label>⏱ Delay per contact</label>
+        <input type="number" id="dlyI" value="3000" min="1500" max="15000" step="500">
+        <span class="dly-unit">ms</span>
+      </div>
+
+      <div class="cur-card" id="curCard">
+        <div class="cc-lbl"><div class="ccdot"></div>Now Opening</div>
+        <div class="cc-name" id="ccNm">—</div>
+        <div class="cc-phone" id="ccPh">—</div>
+        <div class="cc-msg" id="ccMsg">—</div>
+        <div class="cc-pi"><span id="ccPLbl">0 / 0</span><span id="ccPPct">0%</span></div>
+        <div class="cc-pt"><div class="cc-pf" id="ccPF" style="width:0%"></div></div>
+      </div>
+
+    </div>
+
+    <!-- QUEUE PANE -->
+    <div class="rpp" id="rp-queue">
+      <div class="slbl" style="margin-bottom:9px">Contact Queue <span style="font-weight:400;color:var(--t4)" id="qCnt">(0)</span></div>
+      <div class="qlist" id="qList">
+        <div class="qempty"><div class="qe-ico">📭</div><div class="qe-txt">Upload contacts to build queue</div></div>
+      </div>
+    </div>
+
+    <!-- GUIDE PANE -->
+    <div class="rpp" id="rp-guide">
+      <div class="ban bn-i" style="margin-top:4px">ℹ️ WhatsApp Web iframe embed block karta hai. WABlaster split-screen technique use karta hai — PWA left side, WA right side.</div>
+      <div class="slbl">Kaise Kaam Karta Hai</div>
+      <div class="gsteps">
+        <div class="gstep"><div class="gsn">1</div><div class="gsb"><strong>Install PWA</strong>Chrome/Edge mein "Install" button dabao. App apni window mein khulega.</div></div>
+        <div class="gstep"><div class="gsn">2</div><div class="gsb"><strong>Split Screen Setup</strong>"Setup Split Screen" button dabao — WABlaster left mein shift hoga, WA Web right mein khulega.</div></div>
+        <div class="gstep"><div class="gsn">3</div><div class="gsb"><strong>WA Login Karo</strong>Right side pe WhatsApp Web mein QR code scan karo. Ek baar hi karna hai.</div></div>
+        <div class="gstep"><div class="gsn">4</div><div class="gsb"><strong>Contacts Upload Karo</strong>Setup tab → .xlsx ya .csv file upload karo.</div></div>
+        <div class="gstep"><div class="gsn">5</div><div class="gsb"><strong>Campaign Launch Karo</strong>"Launch Campaign" dabao. WA window automatically har contact pe navigate karegi. Aap sirf Send dabao!</div></div>
+      </div>
+      <div class="slbl">Link Preview</div>
+      <div class="lnkbox" id="lnkPrev">Upload contacts aur message likho…</div>
+      <div class="dim" style="margin-top:6px">Official wa.me deep links — koi third-party service nahi.</div>
+      <hr>
+      <div class="slbl">Quick Open</div>
+      <div class="qlst" id="quickList">
+        <div class="qempty"><div class="qe-ico">📭</div><div class="qe-txt">Upload contacts first</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="ov" id="MOV"><div class="mbox"><h3 id="mT">Confirm</h3><p id="mB">Are you sure?</p><div class="mact"><button class="btn btn-ghost btn-sm" onclick="closeM()">Cancel</button><button class="btn btn-danger btn-sm" id="mOK">Confirm</button></div></div></div>
+
+<!-- INSTALL BANNER -->
+<div id="ib">
+  <div class="ibico">📲</div>
+  <div class="ibt"><div class="ibtit">WABlaster Desktop App Install Karo</div><div class="ibsub">Offline kaam karta hai · Instantly launch · Split-screen support</div></div>
+  <div class="ibbtns"><button class="btn btn-gr btn-sm" onclick="triggerInstall()">⬇ Install</button><button class="btn btn-ghost btn-sm" onclick="dismissIB()">Not Now</button></div>
+</div>
+
+<div id="TC"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  WABlaster Pro — Complete Logic
+//  KEY FEATURE: Split-screen via window.open + positioning
+// ═══════════════════════════════════════
+let C=[],F=[],TPL=[],running=false,aborted=false,waWin=null,editId=null,dp=null,curId=null;
+
+// Sync delay
+document.getElementById('dlyI').addEventListener('input',function(){});
+
+// SERVICE WORKER
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{
+      const nw=reg.installing;
+      nw.addEventListener('statechange',()=>{
+        if(nw.state==='installed'&&navigator.serviceWorker.controller)
+          document.getElementById('ubar').classList.add('show');
+      });
+    });
+  });
+}
+function applyUpdate(){
+  navigator.serviceWorker.getRegistration().then(reg=>{
+    if(reg&&reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+    location.reload();
+  });
+}
+
+// PWA INSTALL
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();dp=e;
+  document.getElementById('instBtn').style.display='inline-flex';
+  document.getElementById('pwaCard').style.display='block';
+  if(!sessionStorage.getItem('wab_ib'))document.getElementById('ib').classList.add('show');
+});
+window.addEventListener('appinstalled',()=>{
+  dp=null;
+  document.getElementById('instBtn').style.display='none';
+  document.getElementById('pwaCard').style.display='none';
+  document.getElementById('ib').classList.remove('show');
+  document.getElementById('pwaTag').style.display='inline-flex';
+  toast('✅ PWA install ho gaya!','s');
+});
+function triggerInstall(){if(dp){dp.prompt();dp.userChoice.then(()=>dp=null)}}
+function dismissIB(){sessionStorage.setItem('wab_ib','1');document.getElementById('ib').classList.remove('show')}
+
+// Check PWA mode
+if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){
+  document.getElementById('pwaTag').style.display='inline-flex';
+}
+
+// ═══════════════════════════════════════
+//  SPLIT SCREEN — Main Feature
+//  PWA window ko left half mein,
+//  WA Web ko right half mein open karo
+// ═══════════════════════════════════════
+let splitActive=false;
+
+function setupSplitScreen(){
+  const sw=window.screen.width;
+  const sh=window.screen.height;
+  const half=Math.floor(sw/2);
+
+  // WABlaster window ko left half mein move karo
+  try{
+    window.moveTo(0,0);
+    window.resizeTo(half,sh);
+  }catch(e){
+    // Browser restrict kar sakta hai, koi baat nahi
+  }
+
+  // WhatsApp Web ko right half mein open karo
+  const waLeft=half;
+  const waWidth=sw-half;
+  
+  if(!waWin||waWin.closed){
+    waWin=window.open(
+      'https://web.whatsapp.com',
+      'wa_splitwin',
+      'left='+waLeft+',top=0,width='+waWidth+',height='+sh+',resizable=yes,toolbar=no,menubar=no,location=yes,status=no'
+    );
+  } else {
+    // Already open hai, sirf focus karo
+    waWin.focus();
+    try{
+      waWin.moveTo(waLeft,0);
+      waWin.resizeTo(waWidth,sh);
+    }catch(e){}
+  }
+
+  if(waWin&&!waWin.closed){
+    splitActive=true;
+    document.getElementById('splitBadge').classList.add('show');
+    document.getElementById('splitBtn').innerHTML='✅ Split Screen Active';
+    document.getElementById('splitBtn').className='btn btn-ghost btn-sm';
+    document.getElementById('splitBtn').style='width:100%;justify-content:center;margin-bottom:8px';
+    checkConn();
+    toast('Split Screen setup ho gaya! WA Web right side pe open hua.','s');
+  } else {
+    toast('Popup blocked! Browser settings mein popup allow karo.','w');
+    // Fallback instruction
+    showM('Popup Blocked!','Aapke browser ne popup block kar diya. Please browser ke address bar mein "Popup blocked" icon click karo aur allow karo, phir dobara try karo.',()=>{});
+  }
+}
+
+// WA open karna (without split screen, simple)
+function openWA(){
+  if(splitActive&&waWin&&!waWin.closed){
+    waWin.focus();
+    return;
+  }
+  setupSplitScreen();
+}
+
+// CONN CHECK
+let connInt=null;
+function checkConn(){
+  if(connInt)clearInterval(connInt);
+  connInt=setInterval(()=>{
+    if(!waWin||waWin.closed){
+      setConn(false);splitActive=false;
+      document.getElementById('splitBadge').classList.remove('show');
+      document.getElementById('splitBtn').innerHTML='🖥️ Setup Split Screen';
+      document.getElementById('splitBtn').className='btn btn-gr btn-sm';
+      clearInterval(connInt);connInt=null;
+    } else {
+      setConn(true);
+    }
+  },1500);
+}
+function setConn(on){
+  const pill=document.getElementById('cpill'),txt=document.getElementById('ctxt');
+  if(on){pill.className='conn-pill c-on';txt.textContent='WA Connected'}
+  else{pill.className='conn-pill c-off';txt.textContent='Not Connected'}
+}
+
+// TABS
+function goTab(id,el){
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  if(el)el.classList.add('on');
+}
+function goRp(id,el){
+  document.querySelectorAll('.rpp').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.rptab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('rp-'+id).classList.add('on');
+  if(el)el.classList.add('on');
+}
+function sw2(id){
+  goTab(id);
+  document.querySelectorAll('.tab').forEach(t=>{
+    if(t.getAttribute('onclick')&&t.getAttribute('onclick').includes("'"+id+"'"))t.classList.add('on');
+  });
+}
+
+function togR(){
+  const rp=document.getElementById('PR');
+  rp.style.display=rp.style.display==='none'?'flex':'none';
+}
+
+// RESIZE HANDLE
+let rsz=false;
+document.getElementById('rsz').addEventListener('mousedown',e=>{rsz=true;e.preventDefault()});
+document.addEventListener('mousemove',e=>{
+  if(!rsz)return;
+  const b=document.querySelector('.body').getBoundingClientRect();
+  const pct=Math.max(32,Math.min(78,((e.clientX-b.left)/b.width)*100));
+  document.getElementById('PL').style.width=pct+'%';
+});
+document.addEventListener('mouseup',()=>rsz=false);
+
+// FILE HANDLING
+function onDrag(e,on){e.preventDefault();document.getElementById('dz').classList.toggle('over',!!on)}
+function onDrop(e){e.preventDefault();onDrag(e,0);const f=e.dataTransfer.files[0];if(f)readFile(f)}
+function onPick(e){const f=e.target.files[0];if(f)readFile(f);e.target.value=''}
+function readFile(f){
+  const r=new FileReader(),ext=f.name.split('.').pop().toLowerCase();
+  if(ext==='csv'){r.onload=ev=>parseCSV(ev.target.result);r.readAsText(f)}
+  else{r.onload=ev=>parseXLSX(ev.target.result);r.readAsArrayBuffer(f)}
+}
+function parseXLSX(buf){try{const wb=XLSX.read(buf,{type:'array'});loadC(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}))}catch(e){toast('File read error','w')}}
+function parseCSV(text){
+  try{
+    const[hdr,...rows]=text.trim().split(/
+?
+/);
+    const keys=hdr.split(',').map(k=>k.trim().replace(/"/g,'').toLowerCase());
+    loadC(rows.map(r=>{const v=r.split(',');const o={};keys.forEach((k,i)=>o[k]=(v[i]||'').trim().replace(/"/g,''));return o}));
+  }catch(e){toast('CSV read error','w')}
+}
+function loadC(rows){
+  const cc=(document.getElementById('ccI').value||'+91').replace(/\s/g,'');
+  C=rows.map((r,i)=>{
+    const name=r.name||r.Name||r.NAME||Object.values(r)[0]||'';
+    const raw=String(r.phone||r.Phone||r.PHONE||r.mobile||r.Mobile||Object.values(r)[1]||'');
+    return{id:i+1,name:String(name).trim(),phone:normPh(raw,cc),status:'pending',customMsg:''};
+  }).filter(c=>c.phone.length>=7);
+  F=[...C];renderTbl();renderQueue();renderQuick();upStats();
+  if(C.length){
+    ['sd2','sd3'].forEach(id=>{const e=document.getElementById(id);if(e){e.classList.remove('cur');e.classList.add('done')}});
+    toast(C.length+' contacts loaded ✅','s');
+  }
+}
+function normPh(raw,cc){
+  let n=raw.replace(/[\s\-\(\)\+]/g,'');
+  if(!n)return'';
+  const px=cc.replace(/\D/g,'');
+  if(!n.startsWith(px)&&n.length<=10)n=px+n;
+  return n;
+}
+function cleanPh(v){return v.replace(/[\s\-\(\)\+]/g,'')}
+function applyCC(silent){
+  const cc=(document.getElementById('ccI').value||'+91').replace(/\s/g,'');
+  const px=cc.replace(/\D/g,'');
+  C.forEach(c=>{const n=c.phone.replace(/\D/g,'');if(n&&!n.startsWith(px)&&n.length<=10)c.phone=px+n});
+  F=[...C];renderTbl();if(!silent)toast('Country code applied','s');
+}
+function dlSample(){
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Name','Phone'],['Rahul Sharma','9876543210'],['Priya Patel','9123456789'],['Amit Kumar','9988776655']]),'Contacts');
+  XLSX.writeFile(wb,'WABlaster_Sample.xlsx');
+}
+
+// TABLE
+function renderTbl(){
+  const tbl=document.getElementById('mainTbl'),empty=document.getElementById('tblE'),tbody=document.getElementById('tbody');
+  document.getElementById('cntBadge').textContent=C.length;
+  document.getElementById('cntLbl').textContent=F.length+' contacts';
+  upStats();
+  if(!F.length){
+    tbl.style.display='none';empty.style.display='block';
+    empty.innerHTML=C.length?'<div class="ei">🔍</div><div class="et">No matches found</div>':'<div class="ei">📋</div><div class="et">Upload a contact file to get started</div>';
+    return;
+  }
+  tbl.style.display='table';empty.style.display='none';
+  const msg=document.getElementById('msgI').value||'';
+  tbody.innerHTML=F.map(c=>{
+    const isE=editId===c.id,isCur=c.id===curId;
+    const stag=isCur?'<span class="stag st-s">⟳ Opening</span>':c.status==='opened'?'<span class="stag st-o">✓ Sent</span>':'<span class="stag st-p">● Pending</span>';
+    const abtn='<button class="srb '+(c.status==='opened'?'srb-d':'srb-r')+'" onclick="openC('+c.id+')">'+(c.status==='opened'?'Re-open':'↗ Open')+'</button>';
+    const prev=pers(msg,c);
+    return '<tr id="row'+c.id+'"><td><input type="checkbox" class="rcb" value="'+c.id+'"></td><td>'+
+      (isE?'<input class="edit-inp" id="en'+c.id+'" value="'+esc(c.name)+'" onblur="saveEdit()" onkeydown="if(event.key==='Enter')saveEdit()">':'<span style="font-weight:600;font-size:12px;cursor:pointer" ondblclick="startEdit('+c.id+')">'+esc(c.name)+'</span>')+
+      '</td><td>'+
+      (isE?'<input class="edit-inp" id="ep'+c.id+'" value="'+esc(c.phone)+'" onblur="saveEdit()" onkeydown="if(event.key==='Enter')saveEdit()">':'<span class="mono-c" ondblclick="startEdit('+c.id+')">'+esc(c.phone)+'</span>')+
+      '</td><td><span style="font-size:11.5px;color:var(--t2);max-width:160px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(prev)+'">'+esc(prev)+'</span></td><td>'+stag+'</td><td>'+abtn+'</td></tr>';
+  }).join('');
+}
+function startEdit(id){editId=id;renderTbl();const i=document.getElementById('en'+id);if(i)i.focus()}
+function saveEdit(){
+  if(editId===null)return;
+  const id=editId;editId=null;
+  const ni=document.getElementById('en'+id),pi=document.getElementById('ep'+id);
+  const idx=C.findIndex(x=>x.id===id);
+  if(idx!==-1){if(ni)C[idx].name=ni.value;if(pi)C[idx].phone=cleanPh(pi.value)}
+  F=F.map(c=>c.id===id?{...C[idx]}:c);
+  renderTbl();renderQueue();renderQuick();
+}
+function selAll(cb){document.querySelectorAll('.rcb').forEach(e=>e.checked=cb.checked)}
+function doSearch(q){const lq=q.toLowerCase();F=lq?C.filter(c=>c.name.toLowerCase().includes(lq)||c.phone.includes(lq)):[...C];renderTbl()}
+
+// URL
+function mkURL(c){
+  const msg=c.customMsg||document.getElementById('msgI').value||'';
+  return 'https://wa.me/'+c.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(pers(msg,c));
+}
+
+// OPEN CONTACT — single reusable WA window
+function openC(id,quiet){
+  const c=C.find(x=>x.id===id);if(!c)return;
+  const url=mkURL(c);
+  if(!waWin||waWin.closed){
+    // Auto setup split screen
+    const sw=window.screen.width,sh=window.screen.height,half=Math.floor(sw/2);
+    try{window.moveTo(0,0);window.resizeTo(half,sh)}catch(e){}
+    waWin=window.open(url,'wa_splitwin','left='+half+',top=0,width='+(sw-half)+',height='+sh+',resizable=yes,toolbar=no,menubar=no,location=yes');
+    if(waWin){splitActive=true;document.getElementById('splitBadge').classList.add('show');checkConn()}
+  } else {
+    waWin.location.href=url;
+    waWin.focus();
+  }
+  const idx=C.findIndex(x=>x.id===id);
+  if(idx!==-1)C[idx].status='opened';
+  F=F.map(c2=>c2.id===id?{...c2,status:'opened'}:c2);
+  if(!quiet){renderTbl();renderQueue();upStats();toast('Opened: '+c.name,'s')}
+  upLnk(url);
+}
+
+// LAUNCH CAMPAIGN
+async function launchCampaign(){
+  if(running){
+    aborted=true;running=false;curId=null;
+    document.getElementById('launchBtn').className='split-main-btn smb-ready';
+    document.getElementById('launchBtn').innerHTML='🚀 Launch Campaign';
+    document.getElementById('curCard').classList.remove('show');
+    document.getElementById('progWrap').classList.remove('show');
+    renderTbl();renderQueue();toast('Campaign stopped','w');return;
+  }
+  const pending=C.filter(c=>c.status!=='opened');
+  if(!pending.length){toast('Sab contacts already open ho gaye!','i');return}
+  
+  // Ensure WA window is open
+  if(!waWin||waWin.closed){
+    toast('Pehle Split Screen setup karo!','w');
+    setupSplitScreen();
+    await sleep(2000);
+    if(!waWin||waWin.closed){toast('WhatsApp Web window open nahi hua. Popup allow karo.','w');return}
+  }
+  
+  running=true;aborted=false;
+  const delay=Math.max(1500,parseInt(document.getElementById('dlyI').value)||3000);
+  document.getElementById('launchBtn').className='split-main-btn smb-stop';
+  document.getElementById('launchBtn').innerHTML='⏹ Stop Campaign';
+  document.getElementById('curCard').classList.add('show');
+  document.getElementById('progWrap').classList.add('show');
+  document.getElementById('doneBanner').classList.remove('show');
+  goRp('send',document.querySelectorAll('.rptab')[0]);
+
+  for(let i=0;i<pending.length;i++){
+    if(aborted)break;
+    const contact=pending[i];curId=contact.id;
+    // Update current card
+    document.getElementById('ccNm').textContent=contact.name;
+    document.getElementById('ccPh').textContent='+'+contact.phone;
+    const msg=pers(contact.customMsg||document.getElementById('msgI').value||'',contact);
+    document.getElementById('ccMsg').textContent=msg||'(message nahi likha)';
+    const pct=Math.round((i/pending.length)*100);
+    document.getElementById('ccPLbl').textContent=i+' / '+pending.length;
+    document.getElementById('ccPPct').textContent=pct+'%';
+    document.getElementById('ccPF').style.width=pct+'%';
+    document.getElementById('progLbl').textContent='Opening: '+contact.name+' ('+(i+1)+'/'+pending.length+')';
+    document.getElementById('progPct').textContent=pct+'%';
+    document.getElementById('progFill').style.width=pct+'%';
+    openC(contact.id,true);
+    renderTbl();renderQueue();upStats();
+    if(i<pending.length-1)await sleep(delay);
+  }
+  curId=null;running=false;
+  const done=C.filter(c=>c.status==='opened').length;
+  document.getElementById('launchBtn').className='split-main-btn smb-ready';
+  document.getElementById('launchBtn').innerHTML='🚀 Launch Campaign';
+  document.getElementById('curCard').classList.remove('show');
+  if(!aborted){
+    document.getElementById('progFill').style.width='100%';
+    document.getElementById('progPct').textContent='100%';
+    document.getElementById('progLbl').textContent='✅ Sab ho gaya!';
+    document.getElementById('doneBanner').classList.add('show');
+    document.getElementById('doneTxt').textContent=done+' contacts successfully open ho gaye!';
+    toast('🎉 Campaign complete! '+done+' contacts opened.','s');
+  }
+  renderTbl();renderQueue();upStats();
+}
+
+// QUEUE
+function renderQueue(){
+  const el=document.getElementById('qList'),cnt=document.getElementById('qCnt');
+  if(!C.length){cnt.textContent='(0)';el.innerHTML='<div class="qempty"><div class="qe-ico">📭</div><div class="qe-txt">Upload contacts to build queue</div></div>';return}
+  cnt.textContent='('+C.length+')';
+  el.innerHTML=C.map((c,i)=>{
+    const isCur=c.id===curId;
+    const cls='qi'+(c.status==='opened'?' qd':isCur?' qc':'');
+    const sCls=isCur?'qi-st qs-c':c.status==='opened'?'qi-st qs-d':'qi-st qs-w';
+    const sTxt=isCur?'⟳ Opening':c.status==='opened'?'✓ Sent':'waiting';
+    return '<div class="'+cls+'"><div class="qi-n">'+(i+1)+'</div><div class="qi-inf"><div class="qi-nm">'+esc(c.name)+'</div><div class="qi-ph">'+esc(c.phone)+'</div></div><span class="'+sCls+'">'+sTxt+'</span></div>';
+  }).join('');
+}
+
+function renderQuick(){
+  const el=document.getElementById('quickList');
+  if(!C.length){el.innerHTML='<div class="qempty"><div class="qe-ico">📭</div><div class="qe-txt">Upload contacts first</div></div>';return}
+  el.innerHTML=C.slice(0,20).map(c=>'<div class="qi"><div class="qi-inf"><div class="qi-nm">'+esc(c.name)+'</div><div class="qi-ph">'+esc(c.phone)+'</div></div><button class="srb '+(c.status==='opened'?'srb-d':'srb-r')+'" onclick="openC('+c.id+')">↗</button></div>').join('')+(C.length>20?'<div class="dim" style="text-align:center;padding:7px">+'+( C.length-20)+' more in Contacts tab</div>':'');
+}
+
+function upLnk(url){const el=document.getElementById('lnkPrev');if(el)el.textContent=url.length>90?url.slice(0,90)+'…':url}
+function upStats(){document.getElementById('hT').textContent=C.length;const s=C.filter(c=>c.status==='opened').length;document.getElementById('hS').textContent=s;document.getElementById('hP').textContent=C.length-s}
+
+// MESSAGE
+function insV(v){const ta=document.getElementById('msgI'),p=ta.selectionStart;ta.value=ta.value.slice(0,p)+v+ta.value.slice(p);ta.selectionStart=ta.selectionEnd=p+v.length;ta.focus();onMsg()}
+function onMsg(){
+  const v=document.getElementById('msgI').value||'';
+  document.getElementById('chrC').textContent=v.length+' characters';
+  renderPrev();
+  if(C.length)upLnk(mkURL(C[0]));
+  if(document.getElementById('tab-contacts').classList.contains('on'))renderTbl();
+}
+function renderPrev(){
+  const box=document.getElementById('prevBox'),msg=document.getElementById('msgI').value||'';
+  if(!C.length){box.innerHTML='<div class="empt"><div class="ei">👁️</div><div class="et">Upload contacts to preview</div></div>';return}
+  box.innerHTML=C.slice(0,5).map(c=>'<div class="pcard"><div class="pwho">'+esc(c.name)+' · '+esc(c.phone)+'</div><div class="pmsg">'+esc(pers(msg,c))+'</div></div>').join('')+(C.length>5?'<div class="dim" style="text-align:center;padding:5px">+'+(C.length-5)+' more…</div>':'');
+}
+function pers(msg,c){return msg.replace(/{name}/gi,c.name||'').replace(/{phone}/gi,c.phone||'')}
+
+// TEMPLATES
+function saveTpl(){
+  const name=document.getElementById('tplN').value.trim(),msg=document.getElementById('msgI').value||'';
+  if(!msg){toast('Message pehle likho','w');return}
+  if(!name){toast('Template ka naam do','w');return}
+  TPL.push({id:Date.now(),name,msg});localStorage.setItem('wabt',JSON.stringify(TPL));
+  document.getElementById('tplN').value='';renderTpls();toast('Template save ho gaya!','s');
+}
+function renderTpls(){
+  const el=document.getElementById('tplL');
+  if(!TPL.length){el.innerHTML='<div class="empt"><div class="ei">📋</div><div class="et">No templates yet</div></div>';return}
+  el.innerHTML=TPL.map(t=>'<div class="tpl" onclick="loadTpl('+t.id+')"><div style="flex:1;min-width:0"><div class="tnm">'+esc(t.name)+'</div><div class="tpv">'+esc(t.msg)+'</div></div><div style="display:flex;gap:5px;flex-shrink:0" onclick="event.stopPropagation()"><button class="btn btn-ghost btn-xs" onclick="loadTpl('+t.id+')">Use</button><button class="btn btn-danger btn-xs" onclick="delTpl('+t.id+')">✕</button></div></div>').join('');
+}
+function loadTpl(id){const t=TPL.find(x=>x.id===id);if(!t)return;document.getElementById('msgI').value=t.msg;onMsg();sw2('message');toast('Template loaded!','s')}
+function delTpl(id){TPL=TPL.filter(x=>x.id!==id);localStorage.setItem('wabt',JSON.stringify(TPL));renderTpls()}
+
+// EXPORT / CLEAR
+function exportXL(){
+  if(!C.length){toast('No contacts to export','w');return}
+  const msg=document.getElementById('msgI').value||'';
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(C.map(c=>({Name:c.name,Phone:c.phone,Status:c.status,Message:pers(msg,c),Link:mkURL(c)}))),'Contacts');
+  XLSX.writeFile(wb,'WABlaster_Export.xlsx');toast('Exported!','s');
+}
+function clearAll(){
+  showM('Sab contacts clear karo?','Ye sab contacts remove kar dega. Undo nahi ho sakta.',()=>{
+    C=[];F=[];curId=null;renderTbl();renderQueue();renderQuick();upStats();
+    document.getElementById('progWrap').classList.remove('show');
+    document.getElementById('doneBanner').classList.remove('show');
+    toast('Contacts cleared','i');
+  });
+}
+
+// MODAL
+function showM(t,b,ok){document.getElementById('mT').textContent=t;document.getElementById('mB').textContent=b;document.getElementById('mOK').onclick=()=>{ok();closeM()};document.getElementById('MOV').classList.add('open')}
+function closeM(){document.getElementById('MOV').classList.remove('open')}
+
+// TOAST
+function toast(msg,type){
+  const tc=document.getElementById('TC'),t=document.createElement('div');
+  const cls=type==='s'?'ts':type==='w'?'tw2':'ti2';
+  const ico=type==='s'?'✅':type==='w'?'⚠️':'ℹ️';
+  t.className='toast '+cls;
+  t.innerHTML='<span>'+ico+'</span><span>'+msg+'</span>';
+  tc.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .4s';t.style.opacity='0'},2800);
+  setTimeout(()=>t.remove(),3250);
+}
+
+// UTILS
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// INIT
+(function(){
+  document.getElementById('msgI').value='Hi {name}, aapke liye ek khaas offer hai!\n\nReply karein aur hum jald aapko contact karenge.';
+  onMsg();
+  TPL=JSON.parse(localStorage.getItem('wabt')||'[]');
+  renderTpls();renderQueue();
+})();
+</script>
+</body>
+</html>
